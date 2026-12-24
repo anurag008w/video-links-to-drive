@@ -228,16 +228,27 @@ def main():
         print("No links found. Put one or more video links in links.txt (comma separated).")
         return 1
 
-    token = bridge_token()
-    root = ensure_folder(ROOT_FOLDER_NAME, token)
+    token = None
+    root = None
+    try:
+        token = bridge_token()
+        root = ensure_folder(ROOT_FOLDER_NAME, token)
+    except Exception as exc:  # Drive not reachable with a write scope: keep the files locally
+        print("Drive unavailable (%s). Downloading only; files stay in ./out." % exc)
+        token = None
     label = safe_name(args.label) if args.label else batch_label(text)
     stamp = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=5, minutes=30)))
     folder_name = "%s %s" % (stamp.strftime("%Y-%m-%d %H:%M"), label) if label else stamp.strftime("%Y-%m-%d %H:%M")
     folder_name = folder_name.strip()
-    batch = create_folder(folder_name, token, parent=root)
-    share_public(batch, token)
-
-    folder_link = "https://drive.google.com/drive/folders/%s" % batch
+    if token:
+        batch = create_folder(folder_name, token, parent=root)
+        share_public(batch, token)
+        folder_link = "https://drive.google.com/drive/folders/%s" % batch
+    else:
+        batch = None
+        folder_link = "" 
+        out_root = os.path.join(os.getcwd(), "out", folder_name.replace(" ", "_").replace(":", ""))
+        os.makedirs(out_root, exist_ok=True)
     print("Batch folder: %s" % folder_link)
 
     entries, failures = [], []
@@ -257,7 +268,15 @@ def main():
             ext = os.path.splitext(path)[1] or ".mp4"
             name = base + ext
             size = os.path.getsize(path)
-            print("   downloaded %s (%.1f MB), uploading" % (name, size / 1048576.0))
+            if token:
+                print("   downloaded %s (%.1f MB), uploading" % (name, size / 1048576.0))
+            else:
+                print("   downloaded %s (%.1f MB)" % (name, size / 1048576.0))
+                shutil.copy(path, os.path.join(out_root, name))
+                entries.append({"source_url": url, "file_name": name, "size_bytes": size,
+                                "title": title, "uploader": uploader,
+                                "local_path": os.path.join(out_root, name)})
+                continue
             res = upload_file(path, name, batch, token)
             entry = {
                 "source_url": url,
@@ -287,6 +306,12 @@ def main():
         "videos": entries,
         "failures": failures,
     }
+    if not token:
+        print("\nNo Drive upload. Files saved locally:")
+        for e in entries:
+            print("  %s (%.1f MB)" % (e.get("file_name"), (e.get("size_bytes") or 0) / 1048576.0))
+        return 0 if entries and not failures else 1
+
     man_path = os.path.join(tempfile.mkdtemp(prefix="manifest-"), "manifest.json")
     with open(man_path, "w", encoding="utf-8") as fh:
         json.dump(manifest, fh, indent=2, ensure_ascii=False)
