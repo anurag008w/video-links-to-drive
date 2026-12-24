@@ -1,22 +1,32 @@
 # video-links-to-drive
 
-Paste video links, and the videos land in a dated folder in Google Drive
+His input box for video links. Paste links, and the videos land in Google Drive
 (account **anuragwankhede65@gmail.com**, folder **Video Intake**).
 
-Works with Instagram reels, YouTube videos and Shorts, and anything else yt-dlp reads.
+This repository holds **only the links**. It is not the thing that downloads them.
+
+## What runs where
+
+| Step | Where it runs |
+|------|----------------|
+| Paste the links | GitHub, in `links.txt` (or the Run workflow box) |
+| Read the list, download the videos | Instinct, on its own machine, on a schedule |
+| Create the batch folder, upload, share it | Instinct, into Google Drive |
+
+There is no GitHub Action doing the work, and no Google credential stored in this
+repository. Nothing private goes in here: only video links.
 
 ## How to use it
 
-**Option 1 - edit the file (normal way)**
-
 1. Open `links.txt`.
-2. Tap the pencil (edit).
+2. Tap the pencil.
 3. Paste your links, separated by commas or one per line.
 4. Commit changes.
 
-The download starts on its own. When it finishes you get a new folder named with the
-date and time, holding every video plus a `manifest.json` with each source link,
-file name, size and Drive link. The batch folder is shared as "anyone with the link".
+That is the whole job. The next intake pass picks the list up, downloads every link
+and creates one Drive folder named `YYYY-MM-DD HH:MM` inside **Video Intake**, holding
+the videos plus a `manifest.json` with each source link, file name, size and Drive
+link. The folder is shared as "anyone with the link".
 
 Want a readable folder name? Add a line anywhere in the file:
 
@@ -24,33 +34,21 @@ Want a readable folder name? Add a line anywhere in the file:
 #name: diwali reels
 ```
 
-**Option 2 - Run workflow button**
+The folder then becomes `2026-12-24 19:05 diwali reels`.
 
-Actions -> "Links to Drive" -> Run workflow -> paste the links in the box -> Run.
-Use this when you do not want to edit `links.txt`.
+Each link is processed once. The intake keeps a marker of what it already handled, so
+re-saving the same file does not download or upload anything twice.
 
-## Layout
+## Supported links
 
-```
-links.txt                          your input (one save = one batch)
-scripts/fetch_to_drive.py          parses the links, downloads, uploads, writes manifest.json
-.github/workflows/intake.yml       runs it on GitHub's machine
-```
+- Instagram reels and posts - yes
+- YouTube videos and Shorts - **not yet**. YouTube asks a server for a sign-in
+  ("Sign in to confirm you're not a bot") and that needs cookies from his own browser.
+  Until he supplies them, YouTube links are reported as failed and skipped.
+- Other sites yt-dlp supports - usually yes.
 
-## How Drive access works
+## When a link fails
 
-The workflow does not hold a Google password or a Google service account. It asks a
-small Apps Script web app deployed on the owner's Google account for a short-lived
-access token, using two repository secrets:
-
-- `DRIVE_BRIDGE_URL` - the web app URL
-- `DRIVE_BRIDGE_SECRET` - shared secret the web app checks
-
-## If a link fails
-
-The run finishes with a red mark and the summary lists exactly which link failed and
-why. Nothing is silently skipped: the other links in the batch still upload.
-
-YouTube sometimes asks a server for a sign-in ("Sign in to confirm you're not a bot").
-If that starts happening, a `YT_COOKIES` secret with exported YouTube cookies is
-supported (written to a file and passed to yt-dlp).
+The batch still finishes. The run summary lists each failed link with the reason, and
+`manifest.json` in the Drive folder records it under `failures`, so nothing fails
+silently and nothing is retried behind his back.
