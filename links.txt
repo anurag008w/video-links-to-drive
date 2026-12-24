@@ -1,2 +1,3 @@
-#name: batch c
-https://www.instagram.com/reel/Dfrvl6JtROA/, https://www.instagram.com/reel/DfT-KDHsM-O/
+# Paste your links below, separated by commas or one per line.
+# Optional: a line like   #name: diwali reels   names the batch folder.
+# Saving this file is the only step: the videos appear in Drive > Video Intake.
