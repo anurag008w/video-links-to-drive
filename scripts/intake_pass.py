@@ -60,7 +60,8 @@ def main():
     open(os.path.join(HERE, "state", "links_snapshot.txt"), "w").write(text)
 
     out = subprocess.run([sys.executable, os.path.join(HERE, "scripts", "local_intake.py"),
-                          "--links-file", os.path.join(HERE, "state", "links_snapshot.txt")],
+                          "--links-file", os.path.join(HERE, "state", "links_snapshot.txt"),
+                          "--links-sha", sha],
                          capture_output=True, text=True)
     sys.stderr.write(out.stdout[-2000:])
     if out.returncode not in (0, 1):
