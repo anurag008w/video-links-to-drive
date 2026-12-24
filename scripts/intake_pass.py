@@ -10,6 +10,7 @@ The marker is only advanced by the caller after the upload succeeded, with --mar
 """
 
 import argparse
+import base64
 import json
 import os
 import subprocess
@@ -20,28 +21,23 @@ REPO = "anurag008w/video-links-to-drive"
 BRANCH = "main"
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STATE = os.path.join(HERE, "state", "last_sha.txt")
-LINKS_URL = "https://raw.githubusercontent.com/%s/%s/links.txt" % (REPO, BRANCH)
-COMMITS_URL = ("https://api.github.com/repos/%s/commits?path=links.txt&sha=%s&per_page=1"
-               % (REPO, BRANCH))
+CONTENTS_URL = ("https://api.github.com/repos/%s/contents/links.txt?ref=%s"
+                % (REPO, BRANCH))
 
 
-def latest_sha():
-    req = urllib.request.Request(COMMITS_URL, headers={"User-Agent": "instinct-intake"})
+def fetch_remote():
+    """One call gives both the content and its blob sha, so they can never disagree."""
+    req = urllib.request.Request(CONTENTS_URL, headers={
+        "User-Agent": "instinct-intake", "Cache-Control": "no-cache"})
     with urllib.request.urlopen(req, timeout=60) as r:
         data = json.loads(r.read().decode())
-    return data[0]["sha"] if data else ""
+    return data["sha"], base64.b64decode(data["content"]).decode("utf-8")
 
 
 def last_sha():
     if os.path.exists(STATE):
         return open(STATE).read().strip()
     return ""
-
-
-def fetch_links():
-    req = urllib.request.Request(LINKS_URL, headers={"User-Agent": "instinct-intake"})
-    with urllib.request.urlopen(req, timeout=60) as r:
-        return r.read().decode("utf-8")
 
 
 def main():
@@ -56,12 +52,11 @@ def main():
         print(json.dumps({"status": "marked", "sha": args.mark.strip()}))
         return 0
 
-    sha = latest_sha()
+    sha, text = fetch_remote()
     if not args.force and sha and sha == last_sha():
         print(json.dumps({"status": "unchanged", "sha": sha}))
         return 0
 
-    text = fetch_links()
     open(os.path.join(HERE, "state", "links_snapshot.txt"), "w").write(text)
 
     out = subprocess.run([sys.executable, os.path.join(HERE, "scripts", "local_intake.py"),
