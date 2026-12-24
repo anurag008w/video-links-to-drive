@@ -80,6 +80,7 @@ def main():
     ap.add_argument("--links", default="")
     ap.add_argument("--links-file", default="")
     ap.add_argument("--out-root", default="out")
+    ap.add_argument("--links-sha", default="", help="blob sha of links.txt this batch came from")
     args = ap.parse_args()
 
     text = args.links or (open(args.links_file, encoding="utf-8").read()
@@ -122,7 +123,8 @@ def main():
                      "duration_seconds": info.get("duration")})
         shutil.rmtree(wd, ignore_errors=True)
 
-    manifest = {"batch": name, "created_at": stamp.isoformat(timespec="seconds"),
+    manifest = {"batch": name, "links_sha": args.links_sha,
+                "created_at": stamp.isoformat(timespec="seconds"),
                 "out_dir": outdir, "requested": len(links), "downloaded": len(done),
                 "failed": len(failed), "videos": done, "failures": failed}
     with open(os.path.join(outdir, "manifest.json"), "w", encoding="utf-8") as fh:
