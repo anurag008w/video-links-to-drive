@@ -1,0 +1,40 @@
+name: Links to Drive
+
+on:
+  push:
+    paths:
+      - links.txt
+  workflow_dispatch:
+    inputs:
+      links:
+        description: "Links, comma separated (leave empty to use links.txt)"
+        required: false
+
+permissions:
+  contents: write
+
+jobs:
+  intake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install yt-dlp
+        run: pip install --upgrade --quiet yt-dlp
+
+      - name: Download links and file them into Drive
+        env:
+          DRIVE_BRIDGE_URL: ${{ secrets.DRIVE_BRIDGE_URL }}
+          DRIVE_BRIDGE_SECRET: ${{ secrets.DRIVE_BRIDGE_SECRET }}
+          LINKS: ${{ github.event.inputs.links }}
+        run: |
+          if [ -n "$LINKS" ]; then
+            python3 scripts/fetch_to_drive.py --links "$LINKS"
+          else
+            python3 scripts/fetch_to_drive.py --links-file links.txt
+          fi
