@@ -1,3 +1,2 @@
-# Paste your links below, separated by commas or one per line.
-# Optional: a line like   #name: diwali reels   names the batch folder.
-# Every save of this file starts a new batch in Google Drive.
+#name: test batch 1
+https://www.instagram.com/reel/DfT-KDHsM-O/, https://www.youtube.com/watch?v=jNQXAC9IVRw
